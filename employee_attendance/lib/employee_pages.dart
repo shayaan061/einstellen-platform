@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'attendance_calendar.dart';
+import 'ei_design.dart';
 import 'employee_action_button.dart';
 import 'platform_api.dart';
 
@@ -190,6 +191,46 @@ enum EmployeePage {
     'Pay' => session.permits('payroll', feature: feature),
     'Finance' => session.permits('finance', feature: feature),
     _ => true,
+  };
+}
+
+extension on EmployeePage {
+  /// The header eyebrow and description from the Einstellen.AI design.
+  (String, String?) get intro => switch (this) {
+    EmployeePage.leave => ('TIME', 'Your balances, requests and holidays.'),
+    EmployeePage.learning => ('ME', 'Training your company has given you.'),
+    EmployeePage.requests => (
+      'ME',
+      'Ask for a letter, report a laptop problem, query your pay.',
+    ),
+    EmployeePage.payslips => (
+      'ME',
+      'Your pay for each month once HR publishes it.',
+    ),
+    EmployeePage.salary => (
+      'ME',
+      'Your cost to company (CTC) and how it splits.',
+    ),
+    EmployeePage.tax => (
+      'ME',
+      "Choose your regime, declare what you'll claim and upload proofs.",
+    ),
+    EmployeePage.form16 => (
+      'ME',
+      'Your salary and the tax deducted from it, for filing your income tax return.',
+    ),
+    EmployeePage.expenses => ('ME', 'Claim back what you spent for work.'),
+    EmployeePage.advances => (
+      'ME',
+      'An advance on your salary, before payday.',
+    ),
+    EmployeePage.approvals => (
+      'INBOX',
+      'Requests waiting for your decision. Each may pass through several approvers in order.',
+    ),
+    EmployeePage.directory || EmployeePage.org => ('PEOPLE', null),
+    EmployeePage.security => ('ACCOUNT', null),
+    _ => ('ME', null),
   };
 }
 
@@ -541,96 +582,127 @@ class _EmployeeScreenState extends State<EmployeePageView> {
 
   @override
   Widget build(BuildContext context) {
-    final title = widget._detail?.title ?? page.title;
-    final content = SafeArea(
-      top: ios && !widget.embedded,
-      bottom: !widget.embedded,
-      child: SingleChildScrollView(
-        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-        padding: widget.embedded
-            ? EdgeInsets.fromLTRB(18, 8, 18, 14 + widget.bottomInset)
-            : const EdgeInsets.fromLTRB(16, 14, 16, 22),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: BoxConstraints(maxWidth: widget.embedded ? 560 : 600),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (widget.embedded)
-                  Text(
-                    title,
-                    style: const TextStyle(
-                      fontSize: 37,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: -1.6,
-                    ),
-                  ),
-                if (!widget.embedded)
-                  Text(
-                    widget.companyName,
-                    style: const TextStyle(fontSize: 13),
-                  ),
-                const SizedBox(height: 12),
-                if (page == EmployeePage.directory)
-                  _DirectorySearch(
-                    ios: ios,
-                    controller: _searchController,
-                    search: () {
-                      _search = _searchController.text.trim();
-                      _refresh();
-                    },
-                  ),
-                if (_message case final message?)
-                  Padding(
-                    padding: const EdgeInsets.symmetric(vertical: 12),
-                    child: Text(message),
-                  ),
-                if (_working) _spinner(),
-                FutureBuilder<Object?>(
-                  future: _result,
-                  builder: (context, snapshot) {
-                    if (snapshot.connectionState != ConnectionState.done) {
-                      return _spinner();
-                    }
-                    if (snapshot.hasError) {
-                      final error = snapshot.error;
-                      return Column(
-                        crossAxisAlignment: CrossAxisAlignment.stretch,
-                        children: [
-                          Text(
-                            error is PlatformFailure
-                                ? error.message
-                                : 'Could not load this page.',
+    final detail = widget._detail;
+    final title = detail?.title ?? page.title;
+    final palette = EiPalette.of(context, ios: ios);
+    final (eyebrow, subtitle) = detail == null
+        ? page.intro
+        : (page.title.toUpperCase(), null);
+    final header = EiPageHeader(
+      ios: ios,
+      title: title,
+      eyebrow: eyebrow,
+      subtitle: subtitle,
+      back: !widget.embedded,
+      trailing: Flexible(
+        child: EiPill(
+          widget.companyName,
+          height: 36,
+          fontSize: 13,
+          icon: ios ? CupertinoIcons.building_2_fill : Icons.business_rounded,
+          background: const Color(0x14ffffff),
+          foreground: Ei.onNavySoft,
+        ),
+      ),
+    );
+    final content = SingleChildScrollView(
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      padding: EdgeInsets.only(
+        bottom: widget.embedded
+            ? widget.bottomInset
+            : 24 + MediaQuery.paddingOf(context).bottom,
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          header,
+          Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 600),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(16, 16, 16, 0),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    if (page == EmployeePage.directory) ...[
+                      _DirectorySearch(
+                        ios: ios,
+                        controller: _searchController,
+                        search: () {
+                          _search = _searchController.text.trim();
+                          _refresh();
+                        },
+                      ),
+                      const SizedBox(height: 4),
+                    ],
+                    if (_message case final message?)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                        child: Semantics(
+                          liveRegion: true,
+                          child: Text(
+                            message,
+                            style: TextStyle(
+                              color: palette.dark
+                                  ? const Color(0xffff8a80)
+                                  : Ei.error,
+                            ),
                           ),
-                          _button('Try again', _refresh),
-                        ],
-                      );
-                    }
-                    return Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _content(snapshot.data),
-                    );
-                  },
+                        ),
+                      ),
+                    if (_working) _spinner(),
+                    FutureBuilder<Object?>(
+                      future: _result,
+                      builder: (context, snapshot) {
+                        if (snapshot.connectionState != ConnectionState.done) {
+                          return Padding(
+                            padding: const EdgeInsets.all(24),
+                            child: _spinner(),
+                          );
+                        }
+                        if (snapshot.hasError) {
+                          final error = snapshot.error;
+                          return Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              Padding(
+                                padding: const EdgeInsets.symmetric(
+                                  vertical: 12,
+                                ),
+                                child: Text(
+                                  error is PlatformFailure
+                                      ? error.message
+                                      : 'Could not load this page.',
+                                  style: TextStyle(color: palette.text),
+                                ),
+                              ),
+                              _button('Try again', _refresh),
+                            ],
+                          );
+                        }
+                        return DefaultTextStyle.merge(
+                          style: TextStyle(color: palette.text),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: _content(snapshot.data),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    _button('Open on Platform website', _openWeb),
+                  ],
                 ),
-                const SizedBox(height: 12),
-                _button('Open on Platform website', _openWeb),
-              ],
+              ),
             ),
           ),
-        ),
+        ],
       ),
     );
     if (widget.embedded) return content;
     return ios
-        ? CupertinoPageScaffold(
-            backgroundColor: CupertinoTheme.of(context).scaffoldBackgroundColor,
-            navigationBar: CupertinoNavigationBar(middle: Text(title)),
-            child: content,
-          )
-        : Scaffold(
-            appBar: AppBar(title: Text(title)),
-            body: content,
-          );
+        ? CupertinoPageScaffold(backgroundColor: palette.canvas, child: content)
+        : Scaffold(backgroundColor: palette.canvas, body: content);
   }
 }
 
@@ -646,47 +718,17 @@ class _Section extends StatelessWidget {
   final List<Widget> children;
 
   @override
-  Widget build(BuildContext context) {
-    if (ios) {
-      return Padding(
-        padding: const EdgeInsets.only(top: 10, bottom: 6),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Text(
-              title,
-              style: TextStyle(
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-                color: CupertinoColors.secondaryLabel.resolveFrom(context),
-              ),
-            ),
-            const SizedBox(height: 6),
-            CupertinoListSection.insetGrouped(
-              backgroundColor: CupertinoColors.transparent,
-              margin: EdgeInsets.zero,
-              children: children,
-            ),
-          ],
-        ),
-      );
-    }
-    return Padding(
-      padding: const EdgeInsets.only(top: 10, bottom: 6),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(title, style: Theme.of(context).textTheme.titleSmall),
-          const SizedBox(height: 6),
-          Card(
-            margin: EdgeInsets.zero,
-            clipBehavior: Clip.antiAlias,
-            child: Column(children: children),
-          ),
-        ],
+  Widget build(BuildContext context) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      EiSectionTitle(
+        title,
+        ios: ios,
+        padding: const EdgeInsets.fromLTRB(2, 22, 2, 10),
       ),
-    );
-  }
+      EiGroup(ios: ios, children: children),
+    ],
+  );
 }
 
 class _Tile extends StatelessWidget {
@@ -706,24 +748,57 @@ class _Tile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final leading = icon == null ? null : Icon(icon, size: 23);
+    final palette = EiPalette.of(context, ios: ios);
+    final leading = icon == null
+        ? null
+        : Container(
+            width: ios ? 32 : 40,
+            height: ios ? 32 : 40,
+            decoration: BoxDecoration(
+              color: palette.dark ? Ei.darkChip : Ei.limeTint.$1,
+              borderRadius: BorderRadius.circular(ios ? 9 : 12),
+            ),
+            child: Icon(
+              icon,
+              size: ios ? 18 : 20,
+              color: palette.dark ? Ei.lime : Ei.limeTint.$2,
+            ),
+          );
     if (ios) {
       return CupertinoListTile.notched(
-        title: Text(title, maxLines: 3, overflow: TextOverflow.ellipsis),
+        title: Text(
+          title,
+          maxLines: 3,
+          overflow: TextOverflow.ellipsis,
+          style: TextStyle(color: palette.text),
+        ),
         subtitle: subtitle == null
             ? null
             : Text(subtitle!, maxLines: 4, overflow: TextOverflow.ellipsis),
         leading: leading,
+        leadingSize: 32,
         onTap: onTap,
         trailing: onTap == null ? null : const CupertinoListTileChevron(),
       );
     }
     return ListTile(
-      title: Text(title),
-      subtitle: subtitle == null ? null : Text(subtitle!),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      title: Text(
+        title,
+        style: TextStyle(
+          fontSize: 15,
+          fontWeight: FontWeight.w600,
+          color: palette.text,
+        ),
+      ),
+      subtitle: subtitle == null
+          ? null
+          : Text(subtitle!, style: TextStyle(color: palette.muted)),
       leading: leading,
       onTap: onTap,
-      trailing: onTap == null ? null : const Icon(Icons.chevron_right),
+      trailing: onTap == null
+          ? null
+          : Icon(Icons.chevron_right, color: palette.muted),
     );
   }
 }
@@ -754,10 +829,17 @@ class _DirectorySearch extends StatelessWidget {
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => search(),
           decoration: InputDecoration(
-            labelText: 'Search directory',
+            hintText: 'Search directory',
+            filled: true,
+            fillColor: EiPalette.of(context, ios: false).surface,
+            border: OutlineInputBorder(
+              borderRadius: BorderRadius.circular(999),
+              borderSide: BorderSide.none,
+            ),
+            prefixIcon: const Icon(Icons.search),
             suffixIcon: IconButton(
               tooltip: 'Search',
-              icon: const Icon(Icons.search),
+              icon: const Icon(Icons.arrow_forward_rounded),
               onPressed: search,
             ),
           ),

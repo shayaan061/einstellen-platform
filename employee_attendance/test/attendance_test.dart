@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:convert';
 
 import 'package:employee_attendance/attendance_controller.dart';
+import 'package:employee_attendance/ei_design.dart';
 import 'package:employee_attendance/employee_action_button.dart';
 import 'package:employee_attendance/main.dart';
 import 'package:employee_attendance/platform_api.dart';
@@ -69,8 +70,25 @@ void expectLightCupertinoScreen(WidgetTester tester, TargetPlatform platform) {
     (tester.widget<CupertinoPageScaffold>(screen).backgroundColor ??
             theme.scaffoldBackgroundColor)
         .toARGB32(),
-    0xfff4f6f1,
+    0xfff2f2f7,
   );
+}
+
+Future<void> openAttendanceTab(
+  WidgetTester tester,
+  TargetPlatform platform,
+) async {
+  await tester.tap(
+    find.descendant(
+      of: find.byType(EiBottomNav),
+      matching: find.byIcon(
+        platform == TargetPlatform.iOS
+            ? CupertinoIcons.arrow_right_to_line
+            : Icons.login_rounded,
+      ),
+    ),
+  );
+  await tester.pumpAndSettle();
 }
 
 void main() {
@@ -431,9 +449,7 @@ void main() {
           AttendanceApp(controller: controller, platform: platform),
         );
         await tester.pumpAndSettle();
-        final navigation = find.byType(
-          platform == TargetPlatform.iOS ? CupertinoTabBar : NavigationBar,
-        );
+        final navigation = find.byType(EiBottomNav);
         if (platform == TargetPlatform.iOS) {
           expect(
             find.descendant(
@@ -521,9 +537,21 @@ void main() {
             MockClient((request) async {
               switch (request.url.path) {
                 case '/v1/session/':
-                  return jsonResponse(session);
+                  return jsonResponse({
+                    ...session,
+                    'active': {
+                      'tenant_id': 'acme',
+                      'modules': ['hrms', 'payroll'],
+                      'permissions': [
+                        'hrms.self_service',
+                        'payroll.self_service',
+                      ],
+                    },
+                  });
                 case '/v1/hrms/me/attendance/':
                   return jsonResponse({'now': status()});
+                case '/v1/hrms/me/home/':
+                  return jsonResponse({});
               }
               fail('Unexpected request ${request.url}');
             }),
@@ -534,15 +562,13 @@ void main() {
           AttendanceApp(controller: controller, platform: platform),
         );
         await tester.pumpAndSettle();
-        final tileType = platform == TargetPlatform.iOS
-            ? CupertinoButton
-            : InkWell;
         Size tileSize(String label) => tester.getSize(
           find
-              .ancestor(of: find.text(label), matching: find.byType(tileType))
+              .ancestor(of: find.text(label), matching: find.byType(EiShortcut))
               .first,
         );
-        expect(tileSize('Attendance calendar'), tileSize('Employee tools'));
+        expect(tileSize('Payslips'), tileSize('Org chart'));
+        expect(tileSize('Directory'), tileSize('Documents'));
         expect(tester.takeException(), isNull);
       },
     );
@@ -578,8 +604,7 @@ void main() {
           AttendanceApp(controller: controller, platform: platform),
         );
         await tester.pumpAndSettle();
-        await tester.tap(find.text('Open attendance'));
-        await tester.pumpAndSettle();
+        await openAttendanceTab(tester, platform);
         expect(find.text('Time at work'), findsOneWidget);
         expect(find.text('05:02:00'), findsOneWidget);
         expect(find.text('of 8h scheduled'), findsOneWidget);
@@ -639,6 +664,7 @@ void main() {
           AttendanceApp(controller: controller, platform: platform),
         );
         await tester.pumpAndSettle();
+        await openAttendanceTab(tester, platform);
         await tester.tap(find.text('Attendance calendar'));
         await tester.pumpAndSettle();
         expectLightCupertinoScreen(tester, platform);
@@ -776,15 +802,19 @@ void main() {
         );
         await tester.pumpAndSettle();
 
+        await tester.tap(find.text('Me'));
+        await tester.pumpAndSettle();
         expect(find.text('Asha Rao'), findsOneWidget);
         expect(find.text('asha@acme.test'), findsOneWidget);
+        await openAttendanceTab(tester, platform);
         final button = find.text('Attendance calendar');
         await tester.ensureVisible(button);
         await tester.tap(button);
         await tester.pumpAndSettle();
 
         expect(find.text('December 2026'), findsOneWidget);
-        expect(find.text('Present'), findsOneWidget);
+        // The day details and the calendar legend.
+        expect(find.text('Present'), findsNWidgets(2));
         expect(find.text('09:00'), findsOneWidget);
         expect(find.text('17:30'), findsOneWidget);
         final previous = platform == TargetPlatform.iOS
@@ -821,14 +851,7 @@ void main() {
         ),
         findsOneWidget,
       );
-      expect(
-        find.byType(
-          platform == TargetPlatform.iOS
-              ? CupertinoSliverNavigationBar
-              : AppBar,
-        ),
-        findsOneWidget,
-      );
+      expect(find.byType(EiWordmark), findsOneWidget);
     });
   }
 }

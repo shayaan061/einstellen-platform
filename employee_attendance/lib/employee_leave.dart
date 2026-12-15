@@ -99,24 +99,8 @@ extension _LeaveOverview on _EmployeeScreenState {
     ];
   }
 
-  Widget _leaveCard(Widget child) => DecoratedBox(
-    decoration: BoxDecoration(
-      color: ios
-          ? CupertinoColors.secondarySystemGroupedBackground.resolveFrom(
-              context,
-            )
-          : Theme.of(context).colorScheme.surfaceContainerLow,
-      border: Border.all(
-        color: ios
-            ? CupertinoColors.separator
-                  .resolveFrom(context)
-                  .withValues(alpha: .24)
-            : Theme.of(context).colorScheme.outlineVariant,
-      ),
-      borderRadius: BorderRadius.circular(19),
-    ),
-    child: Padding(padding: const EdgeInsets.all(14), child: child),
-  );
+  Widget _leaveCard(Widget child) =>
+      EiCard(ios: ios, padding: const EdgeInsets.all(16), child: child);
 
   Widget _leaveBalance(Json item) {
     final available = item['available'] ?? item['remaining'] ?? item['balance'];
@@ -202,15 +186,15 @@ extension _LeaveOverview on _EmployeeScreenState {
 
   Widget _leaveStatus(Object? status) {
     final colors = switch (status) {
-      'approved' => (const Color(0xffe6f4ce), const Color(0xff2d4b14)),
-      'pending' => (const Color(0xffffedcc), const Color(0xff694408)),
-      'rejected' => (const Color(0xfff9e2e5), const Color(0xff6e2636)),
-      _ => (const Color(0xffe7ebf0), const Color(0xff384458)),
+      'approved' => (const Color(0xffe6f6ea), const Color(0xff166534)),
+      'pending' => (const Color(0xffffe8bf), const Color(0xff8a4b00)),
+      'rejected' => Ei.absent,
+      _ => Ei.weeklyOff,
     };
     return DecoratedBox(
       decoration: BoxDecoration(
         color: colors.$1,
-        borderRadius: BorderRadius.circular(20),
+        borderRadius: BorderRadius.circular(999),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 4),
