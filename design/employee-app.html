@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Einstellen · Employee app redesign</title>
+<style>
+:root{color-scheme:light;--ink:#0a152f;--muted:#586375;--line:#e3e8e3;--paper:#f4f6f1;--lime:#c7f84c;--white:#fff;--radius:22px;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+*{box-sizing:border-box}[hidden]{display:none!important}body{margin:0;background:#e9eee6;color:var(--ink)}button,input,textarea,select{font:inherit}button{cursor:pointer;color:inherit}button:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{outline:3px solid #607d20;outline-offset:2px}button:disabled{opacity:.5;cursor:default}
+.stage{min-height:100dvh;display:grid;grid-template-columns:minmax(280px,380px) minmax(390px,475px);justify-content:center;gap:clamp(32px,8vw,140px);align-items:start;padding:40px 24px}.rail{padding-top:36px}.brand{font-size:23px;letter-spacing:-1.2px;font-weight:800;display:flex;gap:7px;align-items:center}.brand img{width:27px;height:27px;object-fit:contain}.rail h1{font-size:clamp(46px,6vw,72px);line-height:.96;letter-spacing:-.075em;margin:28px 0 16px}.intro{max-width:320px;font-size:16px;line-height:1.55;color:#4d5c51}.index{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-top:27px}.index button{background:#f3f6f1;border:1px solid #d4ded1;border-radius:15px;text-align:left;min-height:55px;padding:10px 12px;font-size:14px;font-weight:650}.index button[aria-current=true]{background:var(--ink);color:#fff;border-color:var(--ink)}.index button:hover{border-color:#64775c}.rail footer{border-top:1px solid #cbd6c9;margin-top:26px;padding-top:16px;font-size:13px;line-height:1.5;color:#556452}
+.phone{border:1px solid #d6ddd2;box-shadow:0 28px 70px #34473423,0 4px 16px #25341a10;background:var(--paper);height:min(875px,calc(100dvh - 80px));min-height:600px;border-radius:35px;display:grid;grid-template-rows:auto minmax(0,1fr) auto;position:relative;overflow:hidden}.top{padding:14px 22px 8px}.device-status{display:flex;justify-content:space-between;font-size:12px;font-weight:750;margin-bottom:14px}.device-status span+span{letter-spacing:2px}.appbar{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:40px}.circle{border:1px solid var(--line);background:#fff;border-radius:50%;height:39px;width:39px;font-size:12px;font-weight:800;flex:none}.org{border:0;border-radius:30px;background:#e4ebe0;padding:9px 13px;white-space:nowrap;font-size:13px;font-weight:650;overflow:hidden;text-overflow:ellipsis}.scroll{overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;padding:10px 22px 24px;scrollbar-color:#d4dcd2 transparent}h2{font-size:37px;letter-spacing:-.062em;line-height:1.02;margin:6px 0 8px}h3{font-size:17px;letter-spacing:-.025em;margin:0}p{margin:0;line-height:1.45}.eyebrow{color:var(--muted);font-size:12px;font-weight:700;letter-spacing:.045em}.sub{font-size:14px;color:var(--muted);margin-bottom:18px}.heading{margin-bottom:16px}.heading:last-child{margin-bottom:0}.heading .back{margin:0 0 9px -4px}.card{border:1px solid var(--line);border-radius:var(--radius);background:white;overflow:hidden;margin:12px 0}.panel{padding:16px}.panel.dark{background:var(--ink);color:#fff;border-color:var(--ink)}.panel.dark .muted{color:#ced7e5}.section{margin:21px 0 8px;display:flex;align-items:center;justify-content:space-between;gap:10px}.inline{display:flex;justify-content:space-between;align-items:center;gap:8px}.muted,small{color:var(--muted);font-size:12px;line-height:1.35}.pill{display:inline-block;padding:6px 9px;font-size:11px;font-weight:800;white-space:nowrap;border-radius:25px;background:#eaf1e8;color:#32482d}.pill.live{background:#e9f9bf;color:#35510b}.pill.warn{background:#f5ead0;color:#674513}.pill.soft{background:#eee9f8;color:#523c73}.primary,.secondary{border:0;border-radius:15px;min-height:46px;text-align:center;font-weight:775;font-size:14px;padding:10px 13px}.primary{background:var(--lime);color:var(--ink)}.secondary{background:#eef2ec;border:1px solid #e0e8dd}.wide{display:block;width:100%}.link{border:0;background:transparent;color:#253f2a;font-size:13px;font-weight:750;padding:8px 4px}.row{display:flex;align-items:center;gap:10px;padding:12px 14px;min-height:55px;text-align:left;background:#fff;border:0;border-bottom:1px solid #edf0eb;width:100%;font-size:14px}.row:last-child{border-bottom:0}.row:is(button):hover{background:#f6f8f4}.row .label{flex:1;min-width:0;font-weight:690}.row small{display:block;font-weight:450;margin-top:3px}.stamp{display:grid;place-items:center;border-radius:10px;background:#eef2e9;width:34px;height:34px;font-size:15px;font-weight:700;flex:none}.row .tail{text-align:right;flex:none;font-weight:695;font-size:12px;color:#3c495b}.chevron{font-size:22px;color:#69796b}.tabs{display:flex;justify-content:space-around;background:#fffffff4;border-top:1px solid #e2e7df;padding:8px 8px max(9px,env(safe-area-inset-bottom))}.tabs button{display:grid;justify-items:center;gap:5px;border:0;background:transparent;border-radius:13px;min-height:48px;min-width:67px;padding:6px;font-size:11px;font-weight:700;color:#526053}.tabs .navicon{font-size:17px;line-height:1}.tabs button[aria-current=page]{background:#eaf4db;color:#172f14}.tiles{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:10px 0}.tile{display:grid;gap:4px;text-align:left;border:1px solid var(--line);border-radius:17px;padding:12px;background:#fff}.tile:hover{background:#f7faf5}.tile b{font-size:14px}.tile .stamp{width:29px;height:29px}.metrics{display:flex;gap:8px}.metric{background:#edf2e9;padding:10px 11px;border-radius:13px;flex:1;min-width:0}.metric b{display:block;font-size:18px;letter-spacing:-.045em}.metric small{display:block}.dark .metric{background:#ffffff13}.dark .metric small{color:#ced7e5}.time-card{padding:15px 15px 13px}.ring{--worked:64%;margin:14px auto 12px;position:relative;display:grid;place-items:center;width:clamp(168px,46vw,205px);aspect-ratio:1;border-radius:50%;background:conic-gradient(var(--ink) 0 var(--worked),#e8ede5 var(--worked) 100%)}.ring:before{content:"";position:absolute;inset:13px;background:white;border-radius:50%}.ring-inner{position:relative;text-align:center}.clock{display:block;font-size:36px;font-weight:820;letter-spacing:-.06em;font-variant-numeric:tabular-nums}.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:8px 13px;margin:8px 0 14px;font-size:11px;color:var(--muted)}.legend i{display:inline-block;width:8px;height:8px;background:var(--dot);border-radius:50%;margin-right:4px}.calendar{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:3px;text-align:center;padding:0 8px 12px}.calendar span{color:var(--muted);font-size:10px;padding:6px 0}.calendar button{background:#f3f6f0;border:0;border-radius:9px;height:36px;font-size:12px;font-weight:680;position:relative}.calendar button:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;bottom:4px;left:calc(50% - 2px);background:var(--mark,transparent)}.calendar button[aria-pressed=true]{background:var(--ink);color:#fff}.calendar button:hover{outline:1px solid #879b84}.notice{background:#edf5df;border-radius:13px;padding:11px 12px;margin:10px 0;font-size:13px;color:#2f4a26}.form{display:grid;gap:12px;margin:16px 0}.field{display:grid;gap:5px;font-size:13px;font-weight:700}.field span{color:#344332}.field input,.field textarea,.field select{width:100%;padding:11px 12px;border-radius:12px;border:1px solid #d8e1d6;background:white;color:var(--ink);min-height:43px}.field textarea{resize:vertical;min-height:70px}.form .columns{display:grid;grid-template-columns:1fr 1fr;gap:9px}.steps{padding:12px 0}.progress{background:#e1e8df;height:7px;border-radius:20px;overflow:hidden;margin:8px 0}.progress i{display:block;width:var(--progress);height:100%;background:#77994a}.auth{padding:12px 0}.auth h2{font-size:42px}.auth .brand{margin:25px 0 28px}.avatar{width:51px;height:51px;background:var(--lime);color:var(--ink);border-radius:50%;display:grid;place-items:center;font-weight:830}.person{display:flex;align-items:center;gap:13px}.person b{font-size:17px}.review{padding:14px}.bullet{border-left:2px solid #d9e3d7;padding:4px 0 4px 13px;margin:10px 0;font-size:13px}.empty{display:block;padding:15px;text-align:center;color:var(--muted);font-size:13px}
+@media(max-width:760px){.stage{display:block;padding:0}.rail{display:none}.phone{height:100dvh;min-height:0;width:100%;border:0;border-radius:0;box-shadow:none}.device-status{display:none}.top{padding-top:max(12px,env(safe-area-inset-top))}.scroll{padding-left:16px;padding-right:16px}}@media(max-height:720px) and (min-width:761px){.stage{padding-top:20px;padding-bottom:20px}.phone{height:calc(100dvh - 40px)}}@media(prefers-reduced-motion:no-preference){button{transition:background-color .12s,border-color .12s}}
+</style>
+</head>
+<body>
+<div class="stage">
+<aside class="rail">
+  <div class="brand"><img src="../employee_attendance/assets/brand/mark.png" alt="">einstellen</div>
+  <h1>Employee<br>workspace</h1>
+  <p class="intro">A mobile redesign of the Platform employee experience. Explore the screens or follow a task from start to finish.</p>
+  <nav class="index" id="index" aria-label="Prototype shortcuts"></nav>
+  <footer>Interactive design prototype. All records, sign-ins and actions are sample data.</footer>
+</aside>
+<section class="phone" aria-label="Employee app prototype">
+  <header class="top"><div class="device-status" aria-hidden="true"><span>9:41</span><span>◢◢ ● ▰</span></div><div class="appbar" id="appbar"></div></header>
+  <main class="scroll" id="screen" tabindex="-1"></main>
+  <nav class="tabs" id="tabs" aria-label="Main navigation"></nav>
+</section>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const s = {page:'home',tab:'Home',company:'Northline Studio',signedIn:true,clocked:true,seconds:18156,day:15,person:'Asha Rao',notice:'',correction:false,leave:false,ticket:false,claim:null,submitted:false,advance:null,lesson:false,reply:null};
+const sections = {
+  Work:[['attendance','Attendance','◷'],['calendar','Calendar','▦'],['corrections','Attendance corrections','✎'],['leave','Time off','▣'],['approvals','Approvals','✓']],
+  People:[['directory','Directory','◉'],['org','Org chart','⌘'],['learning','My learning','▤'],['requests','My requests','◇']],
+  Pay:[['salary','My salary','₹'],['payslips','Payslips','≡'],['tax','Tax','%'],['form16','Form 16','▧']],
+  Finance:[['expenses','My expenses','↗'],['advances','My advances','↪']],
+  Account:[['profile','Profile','◎'],['documents','Documents','▱'],['assets','Assets','□'],['security','Security','◈'],['exit','Exit','↪']],
+};
+const tabs = [['home','Home','⌂'],['attendance','Attendance','◷'],['leave','Time off','▦'],['me','Me','◎']];
+const shortcuts = [['signin','Sign-in flow'],['home','Employee Home'],['attendance','Live attendance'],['calendar','Calendar & corrections'],['leave','Time-off flow'],['me','Employee tools'],['payslips','Payroll'],['expenses','Expenses'],['requests','Help desk'],['learning','Learning']];
+const routes = {signin:'Login',otp:'Login',company:'Login',home:'Home',attendance:'Attendance',calendar:'Attendance',correct:'Attendance',corrections:'Attendance',leave:'Time off',apply:'Time off',leaveDetail:'Time off'};
+const mark = '<div class="brand"><img src="../employee_attendance/assets/brand/mark.png" alt="">einstellen</div>';
+const safe = value => String(value ?? '').replace(/[&<>"']/g, a => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[a]));
+const go = (key, label, type='link') => `<button type="button" class="${type}" data-go="${key}">${label}</button>`;
+const act = (key, label, type='primary wide') => `<button type="button" class="${type}" data-act="${key}">${label}</button>`;
+const pill = (text, variant='') => `<span class="pill ${variant}">${text}</span>`;
+const card = html => `<div class="card">${html}</div>`;
+const panel = (html, variant='') => `<section class="card panel ${variant}">${html}</section>`;
+const row = (title, detail='', icon='·', to='', end='') => `<${to?'button type="button" data-go="'+to+'"':'div'} class="row"><span class="stamp" aria-hidden="true">${icon}</span><span class="label">${title}${detail?`<small>${detail}</small>`:''}</span>${end?`<span class="tail">${end}</span>`:''}${to?'<span class="chevron" aria-hidden="true">›</span>':''}</${to?'button':'div'}>`;
+const heading = (title, subtitle='', back='') => `<div class="heading">${back?go(back,'‹ Back','link back'):''}<h2>${title}</h2>${subtitle?`<p class="sub">${subtitle}</p>`:''}</div>`;
+const title = (name, next='') => `<div class="section"><h3>${name}</h3>${next}</div>`;
+const stats = (...entries) => `<div class="metrics">${entries.map(([v,l])=>`<div class="metric"><b>${v}</b><small>${l}</small></div>`).join('')}</div>`;
+const tile = (page,label,icon) => `<button class="tile" data-go="${page}"><span class="stamp" aria-hidden="true">${icon}</span><b>${label}</b></button>`;
+const field = (label, space) => `<label class="field"><span>${label}</span>${space}</label>`;
+const form = (id, fields, submit) => `<form class="form" data-form="${id}">${fields}<button class="primary wide" type="submit">${submit}</button></form>`;
+const selector = choices => `<select>${choices.map(x=>`<option>${x}</option>`).join('')}</select>`;
+const note = msg => `<p class="notice" role="status">${safe(msg)}</p>`;
+const progress = value => `<div class="progress" role="img" aria-label="${value}% complete" style="--progress:${value}%"><i></i></div>`;
+const clock = () => [Math.floor(s.seconds/3600),Math.floor(s.seconds/60)%60,s.seconds%60].map(x=>String(x).padStart(2,'0')).join(':');
+const assigned = () => 'December '+s.day+', 2026';
+function home(){
+  return `<span class="eyebrow">Tuesday, December 15</span>${heading('Good afternoon, Asha','Your employee workspace')}
+  ${panel(`<div class="inline"><h3>Today’s attendance</h3>${pill(s.clocked?'Checked in':'Checked out',s.clocked?'live':'')}</div>
+    <p class="muted" style="margin:7px 0 11px">Day shift · 9:00 AM–6:00 PM</p>
+    ${stats([clock().slice(0,5),'Worked'],['8h','Scheduled'])}
+    <div style="margin-top:12px">${go('attendance','Open attendance','primary wide')}</div>`,'dark')}
+  ${title('Quick actions')}<div class="tiles">${tile('apply','Apply for leave','▦')}${tile('calendar','Fix a punch','✎')}${tile('payslips','View payslips','≡')}${tile('newTicket','Raise a request','◇')}</div>
+  ${title('Waiting for you')}${card(row('Approvals','1 item needs your review','✓','approvals')+row('Security essentials','Course due Dec 22','▤','course'))}
+  ${title('Coming up')}${card(row('Christmas Day','December 25 · Company holiday','▦'))}`;
+}
+function attendance(){
+  return `${heading('Attendance','Tuesday, December 15 · Day shift')}
+    ${panel(`<div class="inline"><h3>Time at work</h3>${pill(s.clocked?'Checked in':'Checked out',s.clocked?'live':'')}</div>
+    <div class="ring" style="--worked:${Math.min(100,s.seconds/288)}%"><div class="ring-inner"><strong class="clock" id="live-clock">${clock()}</strong><small>of 8h scheduled</small></div></div>
+    <div class="legend"><span><i style="--dot:#0a152f"></i>Worked</span><span><i style="--dot:#e8ede5"></i>Remaining</span></div>
+    ${act('punch',s.clocked?'Check out':'Check in')}`)}
+    ${title('Today’s activity',go('calendar','Calendar ›'))}
+    ${card(row('Checked in','First punch','→','','9:02 AM')+row('Checked in','Latest check-in','→','','12:48 PM')+(!s.clocked?row('Checked out','Latest punch','←','','Just now'):''))}
+    ${go('correct','Request a correction →')}${go('corrections','My corrections →')}`;
+}
+function calendar(){
+  const days = Array.from({length:31},(_,i)=>i+1).map(n=>`<button type="button" data-day="${n}" aria-label="December ${n}" aria-pressed="${s.day===n}" style="--mark:${n===12?'#b17835':n<16&&n%7<5?'#78a945':'transparent'}">${n}</button>`).join('');
+  return `${heading('Calendar','Attendance records and corrections','attendance')}
+    ${card(`<div class="panel inline"><h3>December 2026</h3>${pill('This month')}</div><div class="calendar">${['M','T','W','T','F','S','S'].map(n=>'<span>'+n+'</span>').join('')}<span></span>${days}</div>`)}
+    ${title(assigned())}${card(row(s.day>15?'Upcoming':s.day===12?'Missed checkout':'First check-in',s.day===12?'Check-in recorded at 9:06 AM':'','◷','',s.day<16&&s.day!==12?'9:02 AM':'')+(s.day<15&&s.day!==12?row('Latest checkout','','←','','6:03 PM'):''))}
+    ${s.day>15?note('Corrections are available for today and earlier.'):go('correct','Request a correction','primary wide')}
+    ${go('corrections','View my corrections ›')}`;
+}
+function correct(){
+  return `${heading('Correct attendance',assigned(),'calendar')}
+    ${card(row('Recorded check-in','','→','',s.day===12?'9:06 AM':'9:02 AM')+row('Recorded checkout','','←','',s.day===12||s.day===15?'Missing':'6:03 PM'))}
+    ${form('correction',`<div class="columns">${field('Check-in',`<input type="time" value="${s.day===12?'09:06':'09:02'}">`)}${field('Checkout','<input type="time" required>')}</div>
+    ${field('Reason',selector(['Forgot to check out','Forgot to check in','Time recorded incorrectly','Other']))}${field('Details (optional)','<textarea placeholder="Add context for your approver"></textarea>')}`,'Send for approval')}`;
+}
+function leave(){
+  return `${heading('Time off','Leave balances, requests and holidays')}
+    ${panel(`<div class="inline"><h3>Available leave</h3>${pill('2026')}</div><div style="margin:12px 0">${stats(['8.5 d','Annual'],['4 d','Sick'],['2 d','Casual'])}</div>${go('apply','Apply for leave','primary wide')}`)}
+    ${title('My requests')}${card((s.leave?row('Annual leave','New request · 2 days','▦','leaveDetail',pill('Pending','warn')):'')+row('Casual leave','December 21 · 1 day','▦','leaveDetail',pill('Approved','live')))}
+    ${title('Holidays')}${card(row('Christmas Day','December 25','▦')+row('New Year’s Day','January 1','▦'))}`;
+}
+function me(){
+  return `${heading('Me','Your profile, payroll and employee tools')}${panel(`<div class="person"><span class="avatar">AR</span><div><b>Asha Rao</b><div class="muted">Product Designer · ${safe(s.company)}</div></div></div>`)}
+    ${Object.entries(sections).map(([group,links])=>title(group)+card(links.map(([id,label,icon])=>row(label,'',icon,id)).join(''))).join('')}
+    ${act('logout','Log out of demo','secondary wide')}`;
+}
+function kit(name,subtitle,groups,back='me'){return heading(name,subtitle,back)+groups.map(([label,content])=>title(label)+card(content)).join('');}
+const pages = {
+  home, attendance, calendar, correct, leave, me,
+  signin:()=>`<div class="auth">${mark}${heading('Sign in to Platform','Use your registered work email.')}${form('login',field('Work email','<input type="email" value="asha@northline.example" required autocomplete="off">'),'Send code')}<p class="muted">This prototype uses sample data. Enter any valid-looking email to preview the flow.</p></div>`,
+  otp:()=>`<div class="auth">${mark}${heading('Check your email','Enter your six-digit sign-in code.','signin')}${form('otp',field('Verification code','<input type="text" inputmode="numeric" pattern="[0-9]{6}" maxlength="6" value="123456" required>'),'Verify and continue')}${act('resend','Resend demo code','link')}</div>`,
+  company:()=>`<div class="auth">${heading('Choose company','Continue to your company’s employee workspace.')}${panel(`<div class="form" style="margin:0">${act('northline','Northline Studio')}${act('fieldwork','Fieldwork Co.','secondary wide')}</div>`)}</div>`,
+  corrections:()=>kit('My corrections','Track requests you’ve sent for approval.',[['In progress',s.correction?row('Missed punch fixed','Sent just now','✎','',pill('Pending','warn')):row('No pending corrections','','✓')],['Past requests',row('Checkout time corrected','December 8','✎','',pill('Approved','live'))]],'attendance')+go('calendar','Choose a day on the calendar','primary wide'),
+  apply:()=>`${heading('Apply for leave','Pick the leave type and dates.','leave')}${form('apply',field('Leave type',selector(['Annual leave','Sick leave','Casual leave']))+`<div class="columns">${field('Start','<input type="date" value="2026-12-28" required>')}${field('End','<input type="date" value="2026-12-29" required>')}</div>`+field('Reason (optional)','<textarea placeholder="Add a short note"></textarea>'),'Send request')}`,
+  leaveDetail:()=>kit('Leave request','Review the request and its approval status.',[['Request',row(s.leave?'Annual leave':'Casual leave',s.leave?'December 28–29 · 2 days':'December 21 · 1 day','▦','',pill(s.leave?'Pending':'Approved',s.leave?'warn':'live'))],['Approval',row('Manager review','Mira Shah','✓')]],'leave'),
+  approvals:()=>kit('Approvals','Items waiting for you and requests you sent.',[['Needs your decision',row('Travel expense','Rohan Mehta · Submitted today','↗','expenseDetail')],['Sent by me',row('Leave request','Pending with your manager','▦','leaveDetail'),row('Attendance corrections','Review status','✎','corrections')]],'home'),
+  directory:()=>heading('Directory','Find people and teams.','me')+field('Search people','<input id="directory-search" type="search" placeholder="Name or team">')+card('<div id="people">'+row('Mira Shah','Design Lead · Product','MS','person')+row('Rohan Mehta','Engineer · Product','RM','person')+row('Neha Paul','People Partner · HR','NP','person')+'</div>')+go('org','View org chart →'),
+  person:()=>kit('Colleague profile','Employee directory',[['Work details',row('Product team','Northline Studio','◎'),row('Reporting structure','See the team’s reporting lines','⌘','org')]],'directory'),
+  org:()=>kit('Org chart','Browse reporting lines.',[['Product',row('Mira Shah','Design Lead','MS','person'),row('Asha Rao','Reports to Mira Shah','AR','profile'),row('Rohan Mehta','Engineering','RM','person')]],'directory'),
+  learning:()=>kit('My learning','Courses and certificates.',[['Assigned',row('Security essentials',s.lesson?'3 of 3 lessons complete':'2 of 3 lessons complete · Due Dec 22','▤','course',pill(s.lesson?'Complete':'In progress',s.lesson?'live':'warn'))],['Completed',row('Working at Northline','Certificate available','✓','certificate')]],'me'),
+  course:()=>heading('Security essentials','Learning assignment · 12 minutes','learning')+panel('<h3>Your progress</h3>'+progress(s.lesson?100:67)+(s.lesson?'<small>3 of 3 lessons complete</small>':'<small>2 of 3 lessons complete</small>'))+card(row('Protect your account','Complete','✓','lesson')+row('Recognise phishing','Complete','✓','lesson')+row('Report a concern',s.lesson?'Complete':'4-minute lesson',s.lesson?'✓':'▤','lesson'))+go('lesson','Continue course','primary wide'),
+  lesson:()=>heading('Report a concern','Security essentials · Lesson 3','course')+panel('<h3>Report early</h3><p style="margin-top:8px">Use the internal security channel if you see a suspicious message, account prompt or unexpected file.</p>')+act('lesson','Mark lesson complete'),
+  certificate:()=>kit('Certificate','Working at Northline',[['Completion',row('Asha Rao','Completed December 2','✓')]],'learning')+act('pdf','Preview certificate action','secondary wide'),
+  requests:()=>kit('My requests','Ask HR, IT or Finance for help.',[['Open', (s.ticket?row('New help desk request','Created just now','◇','ticket',pill('Open','live')):'')+row('Access to design tools','IT · HD-042','◇','ticket',pill('Open','live'))],['Resolved',row('Address update','HR · HD-026','✓')]],'me')+go('newTicket','Raise a request','primary wide'),
+  newTicket:()=>heading('Raise a request','Send a ticket to the team that can help.','requests')+form('ticket',field('Category',selector(['IT access','Payroll','HR support']))+field('Subject','<input required placeholder="What do you need?">')+field('Description','<textarea required placeholder="Add the relevant details"></textarea>'),'Send request'),
+  ticket:()=>kit('Request details','Help desk · HD-042',[['Conversation',row('Access to design tools','IT is reviewing your request.','◇')+(s.reply?row('Your reply',safe(s.reply),'↪'):'')]],'requests')+form('reply',field('Reply','<textarea name="reply" required placeholder="Add a message"></textarea>'),'Send reply'),
+  profile:()=>heading('Profile','Your company record','me')+panel('<div class="person"><span class="avatar">AR</span><div><b>Asha Rao</b><div class="muted">Product Designer · Employee 024</div></div></div>')+card(row('Contact details','Work and emergency contact','◎','contact')+row('Documents','Letters and employee files','▱','documents')+row('Assigned assets','Laptop and access card','□','assets')+row('Security','Two-step verification and sessions','◈','security')),
+  contact:()=>heading('Contact details','Update the details HR has on file.','profile')+form('contact',field('Personal email','<input type="email" value="asha@example.com" required>')+field('Phone','<input type="tel" value="+91 90000 00000">')+field('Emergency contact','<input value="Kavya Rao">'),'Save changes'),
+  documents:()=>kit('Documents','Find your employee files.',[['Employment',row('Appointment letter','PDF · Issued April 2024','▱','doc')+row('Employment confirmation','PDF · August 2024','▱','doc')]],'profile'),
+  doc:()=>heading('Employee document','PDF preview action','documents')+panel('<h3>Appointment letter</h3><p class="muted" style="margin-top:6px">Issued April 2024 · Northline Studio</p>')+act('pdf','Preview share action','secondary wide'),
+  assets:()=>kit('Assigned assets','Equipment and access items issued to you.',[['My equipment',row('MacBook Air','Asset ND-118 · Receipt confirmed','□')+row('Access card','Asset AC-024 · Receipt confirmed','✓')]],'profile'),
+  security:()=>kit('Security','Manage two-step verification and sessions.',[['Account',row('Two-step verification','Authenticator enabled','◈')],['Active sessions',row('This iPhone','Current session','◎')+row('Chrome on Mac','Last active today','◈')]],'me')+act('logout','Log out of demo','secondary wide'),
+  exit:()=>kit('Exit','Check notice and offboarding tasks.',[['Status',row('No exit in progress','Notice period · 30 days','↪')]],'me'),
+  salary:()=>kit('My salary','Current salary and past revisions.',[['Current package',row('Annual CTC','Effective April 1, 2026','₹','','₹16,80,000')+row('Monthly gross','','₹','','₹1,28,000')],['History',row('Salary revision','April 2025','↗','','₹15,00,000')]],'me')+go('payslips','View payslips','secondary wide'),
+  payslips:()=>kit('Payslips','Published pay statements.',[['2026',row('November 2026','Published December 1','≡','payslip','₹1,10,840')+row('October 2026','Published November 1','≡','payslip','₹1,10,360')],['Archived',row('March 2025','Previous payroll','▱','payslip')]],'me'),
+  payslip:()=>heading('November payslip','Northline Studio · November 2026','payslips')+panel('<h3>Take-home pay</h3><strong style="font-size:32px;display:block;margin:5px 0 8px">₹1,10,840</strong><small>Deposited December 1</small>','dark')+card(row('Gross pay','','₹','','₹1,28,000')+row('Deductions','','−','','₹17,160'))+act('pdf','Preview share PDF','primary wide'),
+  tax:()=>kit('Tax','Declaration and projected deductions.',[['Financial year 2026–27',row('Tax regime','New regime','%')+row('Declaration','Submitted October 4','✓')+row('Annual tax estimate','As reported by Platform','₹','','₹1,08,640')]],'me')+go('form16','Open Form 16','secondary wide'),
+  form16:()=>kit('Form 16','Annual tax documents.',[['Available documents',row('FY 2025–26','Form 16 Part B · PDF','▧','form16Detail')]],'me'),
+  form16Detail:()=>heading('Form 16 Part B','Financial year 2025–26','form16')+panel('<h3>Tax deducted</h3><strong style="display:block;font-size:29px;margin-top:7px">₹98,240</strong>')+act('pdf','Preview share PDF'),
+  expenses:()=>kit('My expenses','Submit claims and track reimbursements.',[['Claims',(s.claim?row(safe(s.claim.title),'Draft · ₹'+safe(s.claim.amount),'↗','expenseDetail',pill('Draft')):'')+row('Client visit','December 12 · Transport','↗','expenseDetail',pill(s.submitted?'Pending':'Draft',s.submitted?'warn':''))+row('Team travel','November 20 · Transport','✓','expenseDetail',pill('Paid','live'))]],'me')+go('newExpense','New expense claim','primary wide'),
+  expenseDetail:()=>kit('Expense claim','Client visit · December 12',[['Claim items',row('Airport cab','Transport','↗','','₹1,240')+row('Client parking','Transport','↗','','₹180')]],'expenses')+act('claim','Submit sample claim'),
+  newExpense:()=>heading('New expense claim','Add the trip or purchase details.','expenses')+form('expense',field('Claim title','<input name="title" required placeholder="Client visit">')+field('Category',selector(['Transport','Meals','Supplies']))+field('Amount (₹)','<input name="amount" type="number" min="1" required>'),'Save draft'),
+  advances:()=>kit('My advances','View requests and repayment progress.',[['My requests',(s.advance?row('Advance request','Sent just now · ₹'+safe(s.advance),'↪','',pill('Pending','warn')):'')+row('Travel advance','November 2026 · ₹8,000','↪','',pill('Recovered','live'))]],'me')+go('newAdvance','Request advance','primary wide'),
+  newAdvance:()=>heading('Request an advance','Enter an amount and repayment period.','advances')+form('advance',field('Amount (₹)','<input name="amount" type="number" min="1" required>')+field('Recovery period',selector(['1 month','2 months','3 months']))+field('Reason','<textarea required></textarea>'),'Send request')
+};
+function render({reset=true}={}){
+  const auth=routes[s.page]==='Login';
+  $('#screen').innerHTML=(s.notice?note(s.notice):'')+pages[s.page]();
+  if(reset) $('#screen').scrollTop=0;
+  $('#tabs').hidden=auth;
+  $('#tabs').style.display=auth?'none':'flex';
+  $('#tabs').innerHTML=tabs.map(([id,label,icon])=>`<button type="button" data-go="${id}" aria-current="${s.tab===label?'page':'false'}"><span class="navicon" aria-hidden="true">${icon}</span>${label}</button>`).join('');
+  $('#appbar').innerHTML=auth?'':`<button type="button" class="org" data-go="company">${safe(s.company)} <span aria-hidden="true">⌄</span></button><button type="button" class="circle" data-go="profile" aria-label="My profile">AR</button>`;
+  $('#index').innerHTML=shortcuts.map(([id,label])=>`<button type="button" data-go="${id}" aria-current="${s.page===id}">${label}</button>`).join('');
+}
+function navigate(page,message='',remember=true){
+  if(!pages[page]) return;
+  s.page=page;
+  s.tab=routes[page] || 'Me';
+  s.notice=message;
+  render();
+  if(remember && location.hash!=='#'+page) history.pushState(null,'','#'+page);
+  $('#screen').focus({preventScroll:true});
+}
+document.addEventListener('click',event=>{
+  const button=event.target.closest('button');
+  if(!button) return;
+  if(button.dataset.go) navigate(button.dataset.go);
+  else if(button.dataset.day){s.day=Number(button.dataset.day);s.notice='';render({reset:false});$('#screen [data-day="'+s.day+'"]')?.focus({preventScroll:true});}
+  else switch(button.dataset.act){
+    case 'punch':s.clocked=!s.clocked;navigate('attendance',s.clocked?'Checked in for the sample shift.':'Checked out for the sample shift.'); break;
+    case 'northline':case 'fieldwork':s.company=button.dataset.act==='northline'?'Northline Studio':'Fieldwork Co.';s.signedIn=true;navigate('home');break;
+    case 'logout':s.signedIn=false;navigate('signin','Signed out of the prototype.');break;
+    case 'resend':navigate('otp','Demo code sent. Use 123456.');break;
+    case 'pdf':s.notice='The finished app would open the system share sheet here.';render();break;
+    case 'lesson':s.lesson=true;navigate('learning','Lesson completed in the prototype.');break;
+    case 'claim':s.submitted=true;navigate('expenses','Sample claim sent for approval.');break;
+  }
+});
+document.addEventListener('submit',event=>{
+  const flow=event.target.dataset.form;
+  if(!flow)return;
+  event.preventDefault();
+  const values=new FormData(event.target);
+  switch(flow){
+    case 'login':navigate('otp');break;
+    case 'otp':navigate('company');break;
+    case 'correction':s.correction=true;navigate('corrections','Correction sent for approval.');break;
+    case 'apply':s.leave=true;navigate('leave','Leave request sent for approval.');break;
+    case 'ticket':s.ticket=true;navigate('requests','Request sent to the help desk.');break;
+    case 'reply':s.reply=values.get('reply');navigate('ticket','Sample reply sent.');break;
+    case 'contact':navigate('profile','Sample contact details saved.');break;
+    case 'expense':s.claim={title:values.get('title'),amount:values.get('amount')};navigate('expenses','Sample claim saved as a draft.');break;
+    case 'advance':s.advance=values.get('amount');navigate('advances','Sample advance request sent.');break;
+  }
+});
+document.addEventListener('input',event=>{
+  if(event.target.id!=='directory-search')return;
+  const query=event.target.value.trim().toLowerCase();
+  for(const item of $('#people').children) item.hidden=!item.textContent.toLowerCase().includes(query);
+});
+window.addEventListener('popstate',()=>navigate(location.hash.slice(1)||'home','',false));
+setInterval(()=>{if(s.clocked){s.seconds++;const timer=$('#live-clock');if(timer)timer.textContent=clock();}},1000);
+navigate(location.hash.slice(1)||'home','',false);
+</script>
+</body>
+</html>
