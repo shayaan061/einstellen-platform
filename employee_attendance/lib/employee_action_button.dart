@@ -1,6 +1,8 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
+import 'ei_design.dart';
+
 enum EmployeeActionStyle { primary, secondary, destructive }
 
 class EmployeeActionButton extends StatelessWidget {
@@ -23,26 +25,15 @@ class EmployeeActionButton extends StatelessWidget {
   Widget build(BuildContext context) {
     final primary = style == EmployeeActionStyle.primary;
     final destructive = style == EmployeeActionStyle.destructive;
-    const shape = RoundedRectangleBorder(
-      borderRadius: BorderRadius.all(Radius.circular(14)),
-    );
-    final background = primary
-        ? const Color(0xffc7f84c)
-        : ios
-        ? CupertinoColors.tertiarySystemFill.resolveFrom(context)
-        : Theme.of(context).colorScheme.surfaceContainerHigh;
+    final palette = EiPalette.of(context, ios: ios);
+    const shape = StadiumBorder();
+    final background = primary ? palette.primary : palette.surface;
     final foreground = primary
-        ? const Color(0xff0a152f)
+        ? palette.onPrimary
         : destructive
-        ? (ios
-              ? CupertinoColors.systemRed.resolveFrom(context)
-              : Theme.of(context).colorScheme.error)
-        : (ios
-              ? CupertinoColors.label.resolveFrom(context)
-              : Theme.of(context).colorScheme.onSurface);
-    final outline = ios
-        ? CupertinoColors.separator.resolveFrom(context).withValues(alpha: .45)
-        : Theme.of(context).colorScheme.outlineVariant;
+        ? (palette.dark ? const Color(0xffff8a80) : Ei.error)
+        : palette.text;
+    final outline = palette.dark ? palette.line : const Color(0xffdfe3ea);
     final content = Row(
       mainAxisSize: MainAxisSize.min,
       children: [
@@ -58,13 +49,13 @@ class EmployeeActionButton extends StatelessWidget {
               color: onPressed == null
                   ? foreground.withValues(alpha: .55)
                   : foreground,
-              fontWeight: FontWeight.w700,
+              fontWeight: FontWeight.w600,
             ),
           ),
         ),
       ],
     );
-    const padding = EdgeInsets.symmetric(horizontal: 14, vertical: 12);
+    const padding = EdgeInsets.symmetric(horizontal: 18, vertical: 14);
     if (ios) {
       return DecoratedBox(
         position: DecorationPosition.foreground,
@@ -78,7 +69,7 @@ class EmployeeActionButton extends StatelessWidget {
           disabledColor: CupertinoColors.quaternarySystemFill.resolveFrom(
             context,
           ),
-          borderRadius: BorderRadius.circular(14),
+          borderRadius: BorderRadius.circular(999),
           padding: padding,
           onPressed: onPressed,
           child: content,
@@ -92,7 +83,7 @@ class EmployeeActionButton extends StatelessWidget {
         shape: shape,
         side: primary ? BorderSide.none : BorderSide(color: outline),
         padding: padding,
-        minimumSize: const Size(48, 46),
+        minimumSize: const Size(48, 48),
       ),
       onPressed: onPressed,
       child: content,
