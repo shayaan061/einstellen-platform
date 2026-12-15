@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:math' as math;
 import 'dart:ui' show ImageFilter;
 
 import 'package:flutter/cupertino.dart';
@@ -205,6 +206,8 @@ class _AttendanceScreenState extends State<AttendanceScreen>
   final _code = TextEditingController();
   final _codeFocus = FocusNode();
   late AppStep _previousStep;
+  Timer? _resendTimer;
+  int _resendLeft = 0;
   AttendanceController get app => widget.controller;
   bool get ios => widget.ios;
 
@@ -225,6 +228,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
     _email.dispose();
     _code.dispose();
     _codeFocus.dispose();
+    _resendTimer?.cancel();
     super.dispose();
   }
 
@@ -239,9 +243,27 @@ class _AttendanceScreenState extends State<AttendanceScreen>
     if (_previousStep != app.step) {
       _code.clear();
       if (app.step == AppStep.login) _email.text = app.email;
+      if (app.step == AppStep.code) _startResendCountdown();
       _previousStep = app.step;
     }
     if (mounted) setState(() {});
+  }
+
+  /// Waits 30 seconds before offering to send another code.
+  void _startResendCountdown() {
+    _resendTimer?.cancel();
+    _resendLeft = 30;
+    _resendTimer = Timer.periodic(const Duration(seconds: 1), (timer) {
+      if (!mounted) return timer.cancel();
+      setState(() => _resendLeft--);
+      if (_resendLeft <= 0) timer.cancel();
+    });
+  }
+
+  void _resend() {
+    _code.clear();
+    _startResendCountdown();
+    unawaited(app.resendCode());
   }
 
   bool get signedIn => app.session != null;
@@ -259,331 +281,333 @@ class _AttendanceScreenState extends State<AttendanceScreen>
         onThemeChanged: widget.onThemeChanged,
       );
     }
-    final palette = EiPalette.of(context, ios: ios);
+    final insets = MediaQuery.paddingOf(context);
     final body = LayoutBuilder(
-      builder: (context, constraints) {
-        if (constraints.maxWidth >= 880) {
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Expanded(
-                child: EiHeader(
-                  ios: ios,
-                  rounded: false,
-                  padding: const EdgeInsets.fromLTRB(64, 56, 64, 56),
-                  child: Center(child: _hero(context, wide: true)),
+      builder: (context, constraints) => SingleChildScrollView(
+        keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+        child: ConstrainedBox(
+          constraints: BoxConstraints(minHeight: constraints.maxHeight),
+          child: Center(
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 480),
+              child: Padding(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  insets.top + (ios ? 14 : 12),
+                  20,
+                  insets.bottom + 24,
                 ),
-              ),
-              Expanded(
-                child: ColoredBox(
-                  color: ios ? palette.canvas : palette.surface,
-                  child: SafeArea(
-                    child: Center(
-                      child: SingleChildScrollView(
-                        keyboardDismissBehavior:
-                            ScrollViewKeyboardDismissBehavior.onDrag,
-                        padding: const EdgeInsets.all(56),
-                        child: _form(context),
-                      ),
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    minHeight: math.max(
+                      0,
+                      constraints.maxHeight - insets.vertical - 36 - 24,
                     ),
                   ),
-                ),
-              ),
-            ],
-          );
-        }
-        final scroll = SingleChildScrollView(
-          keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
-          child: ConstrainedBox(
-            constraints: BoxConstraints(minHeight: constraints.maxHeight),
-            child: ios
-                ? _iosLayout(context)
-                : Column(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                      EiHeader(
-                        ios: false,
-                        rounded: false,
-                        padding: const EdgeInsets.fromLTRB(20, 18, 20, 56),
-                        child: _hero(context),
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 16),
+                        child: DefaultTextStyle.merge(
+                          style: const TextStyle(color: Ei.onNavy),
+                          child: _hero(context),
+                        ),
                       ),
-                      _androidSheet(context),
+                      _card(context),
                     ],
                   ),
+                ),
+              ),
+            ),
           ),
-        );
-        return ios
-            ? Stack(
-                children: [
-                  const Positioned.fill(child: ColoredBox(color: Ei.navy)),
-                  const Positioned.fill(child: EiWallGlow()),
-                  Positioned.fill(child: scroll),
-                ],
-              )
-            : scroll;
-      },
+        ),
+      ),
     );
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: ios
-          ? CupertinoPageScaffold(backgroundColor: Ei.navy, child: body)
-          : Scaffold(backgroundColor: palette.surface, body: body),
+          ? CupertinoPageScaffold(
+              backgroundColor: Ei.navy,
+              child: Stack(
+                children: [
+                  const Positioned.fill(child: EiWallGlow()),
+                  Positioned.fill(child: body),
+                ],
+              ),
+            )
+          : Scaffold(
+              backgroundColor: Ei.navy,
+              body: CustomPaint(painter: const EiGridPainter(), child: body),
+            ),
     );
   }
 
-  /// Android and mobile web: a white sheet sliding over the navy hero.
-  Widget _androidSheet(BuildContext context) {
-    final palette = EiPalette.of(context, ios: false);
-    return Transform.translate(
-      offset: const Offset(0, -28),
-      child: Container(
+  /// The white card (Android) or Liquid Glass card (iOS) holding the form.
+  Widget _card(BuildContext context) {
+    final palette = EiPalette.of(context, ios: ios);
+    final radius = BorderRadius.circular(ios ? 32 : 28);
+    final content = Padding(
+      padding: const EdgeInsets.all(20),
+      child: _form(context),
+    );
+    if (!ios) {
+      return DecoratedBox(
         decoration: BoxDecoration(
           color: palette.surface,
-          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
+          borderRadius: radius,
           boxShadow: const [
             BoxShadow(
-              color: Color(0x1f0b1736),
-              blurRadius: 24,
+              color: Color(0x2e000000),
+              blurRadius: 30,
               offset: Offset(0, -8),
             ),
           ],
         ),
-        padding: EdgeInsets.fromLTRB(
-          20,
-          12,
-          20,
-          28 + MediaQuery.paddingOf(context).bottom,
-        ),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Container(
-              width: 40,
-              height: 4,
-              decoration: BoxDecoration(
-                color: const Color(0xffd5dae3),
-                borderRadius: BorderRadius.circular(4),
-              ),
+        child: content,
+      );
+    }
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: palette.dark
+                ? const Color(0xd919212b)
+                : const Color(0x94ffffff),
+            borderRadius: radius,
+            border: Border.all(
+              color: palette.dark
+                  ? const Color(0x24ffffff)
+                  : const Color(0xccffffff),
             ),
-            const SizedBox(height: 22),
-            _form(context),
-          ],
+          ),
+          child: content,
         ),
       ),
     );
   }
 
-  /// iOS: the glowing wall with a Liquid Glass sign-in card.
-  Widget _iosLayout(BuildContext context) {
-    final palette = EiPalette.of(context, ios: true);
-    final padding = MediaQuery.paddingOf(context);
-    return Padding(
-      padding: EdgeInsets.fromLTRB(
-        20,
-        padding.top + 16,
-        20,
-        padding.bottom + 20,
-      ),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Padding(
-            padding: const EdgeInsets.only(bottom: 24),
-            child: _hero(context),
-          ),
-          ClipRRect(
-            borderRadius: BorderRadius.circular(32),
-            child: BackdropFilter(
-              filter: ImageFilter.blur(sigmaX: 24, sigmaY: 24),
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: palette.dark
-                      ? const Color(0xeb19212b)
-                      : const Color(0xf0ffffff),
-                  borderRadius: BorderRadius.circular(32),
-                  border: Border.all(
-                    color: palette.dark
-                        ? const Color(0x24ffffff)
-                        : const Color(0xe6ffffff),
-                  ),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(20),
-                  child: _form(context),
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  /// The navy hero: brand, step and headline.
-  Widget _hero(BuildContext context, {bool wide = false}) {
+  /// The navy hero above the card: brand and headline, or the verify step.
+  Widget _hero(BuildContext context) {
     final verifying =
         app.step == AppStep.code || app.step == AppStep.authenticator;
-    final mfa = app.step == AppStep.authenticator;
-    final topRow = SizedBox(
-      height: 44,
-      child: Row(
-        children: [
-          if (verifying && !app.busy)
-            EiHeaderButton(
-              ios: ios,
-              label: mfa ? 'Start over' : 'Back to sign in',
-              onPressed: app.changeEmail,
-              child: Icon(
-                ios ? CupertinoIcons.chevron_back : Icons.chevron_left_rounded,
-                size: 22,
-                color: Ei.onNavy,
-              ),
-            ),
-          if (verifying) const Spacer(),
-          const Flexible(
-            flex: 3,
-            child: FittedBox(fit: BoxFit.scaleDown, child: EiWordmark()),
-          ),
-          const Spacer(),
-          if (signedIn)
-            EiTap(
-              ios: ios,
-              label: 'Log out',
-              radius: 22,
-              onTap: app.busy ? null : app.logout,
-              child: Container(
-                height: 44,
-                padding: const EdgeInsets.symmetric(horizontal: 14),
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: const Color(0x2effffff)),
-                ),
-                child: const Text(
-                  'Log out',
-                  style: TextStyle(
-                    color: Ei.onNavy,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                  ),
-                ),
-              ),
-            )
-          else if (verifying)
-            const SizedBox(width: 44),
-        ],
-      ),
-    );
-    final headline = TextStyle(
-      color: Ei.onNavy,
-      fontSize: wide ? 40 : 26,
-      height: wide ? 1.2 : 1.23,
-      fontWeight: ios ? FontWeight.w700 : FontWeight.w600,
-      letterSpacing: -.5,
-    );
+    if (verifying) return _verifyHero(context);
+    final company = app.step == AppStep.company;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        topRow,
-        if (verifying) ...[
-          const SizedBox(height: 28),
-          Row(
+        SizedBox(
+          height: 44,
+          child: Row(
             children: [
-              Container(
-                width: 52,
-                height: 52,
-                decoration: BoxDecoration(
-                  color: Ei.lime,
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Icon(
-                  mfa
-                      ? (ios ? CupertinoIcons.lock : Icons.lock_outline_rounded)
-                      : (ios
-                            ? CupertinoIcons.mail
-                            : Icons.mail_outline_rounded),
-                  color: Ei.navy,
-                  size: 24,
+              const Flexible(
+                flex: 3,
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: AlignmentDirectional.centerStart,
+                  child: EiWordmark(size: 19),
                 ),
               ),
-              const SizedBox(width: 14),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Step 2 of 2',
-                      style: TextStyle(fontSize: 13, color: Ei.onNavyMuted),
+              const Spacer(),
+              if (signedIn)
+                EiTap(
+                  ios: ios,
+                  label: 'Log out',
+                  radius: 22,
+                  onTap: app.busy ? null : app.logout,
+                  child: Container(
+                    height: 44,
+                    padding: const EdgeInsets.symmetric(horizontal: 14),
+                    alignment: Alignment.center,
+                    decoration: BoxDecoration(
+                      borderRadius: BorderRadius.circular(999),
+                      border: Border.all(color: const Color(0x2effffff)),
                     ),
-                    const SizedBox(height: 2),
-                    Semantics(
-                      header: true,
-                      child: Text(
-                        mfa ? 'Two-step verification' : 'Check your inbox',
-                        style: headline.copyWith(fontSize: wide ? 34 : 24),
+                    child: const Text(
+                      'Log out',
+                      style: TextStyle(
+                        color: Ei.onNavy,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w500,
                       ),
                     ),
-                  ],
+                  ),
                 ),
-              ),
             ],
           ),
-          const SizedBox(height: 14),
-          Text.rich(
-            mfa
-                ? const TextSpan(
-                    text:
-                        'Enter the six-digit code from your authenticator app.',
-                  )
-                : TextSpan(
-                    text: 'We sent a 6-digit code to ',
-                    children: [
-                      TextSpan(
-                        text: app.email,
-                        style: const TextStyle(
-                          color: Ei.onNavy,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ],
-                  ),
-            style: const TextStyle(
-              fontSize: 15,
-              height: 1.45,
-              color: Ei.onNavySoft,
+        ),
+        if (app.step == AppStep.login) ...[
+          const SizedBox(height: 22),
+          _SignInPreview(ios: ios),
+        ],
+        SizedBox(height: app.step == AppStep.login ? 22 : 28),
+        Row(
+          children: [
+            Container(
+              width: 6,
+              height: 6,
+              decoration: const BoxDecoration(
+                color: Ei.lime,
+                shape: BoxShape.circle,
+              ),
+            ),
+            const SizedBox(width: 8),
+            Flexible(
+              child: Text(
+                company ? 'Your workspaces' : 'Hire to retire',
+                style: TextStyle(
+                  fontSize: 14,
+                  color: ios ? const Color(0xd9ffffff) : Ei.onNavySoft,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 6),
+        Semantics(
+          header: true,
+          child: Text(
+            company
+                ? 'Choose the company you work for today.'
+                : 'One system for every person, from first application to last day.',
+            style: TextStyle(
+              color: Ei.onNavy,
+              fontSize: 26,
+              height: 31 / 26,
+              fontWeight: ios ? FontWeight.w700 : FontWeight.w600,
+              letterSpacing: -.5,
             ),
           ),
-        ] else ...[
-          const SizedBox(height: 28),
-          Row(
+        ),
+      ],
+    );
+  }
+
+  Widget _verifyHero(BuildContext context) {
+    final mfa = app.step == AppStep.authenticator;
+    final soft = ios ? const Color(0xccffffff) : const Color(0xffc9d1e1);
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        SizedBox(
+          height: 44,
+          child: Row(
             children: [
-              Container(
-                width: 6,
-                height: 6,
-                decoration: const BoxDecoration(
-                  color: Ei.lime,
-                  shape: BoxShape.circle,
+              EiHeaderButton(
+                ios: ios,
+                label: mfa ? 'Start over' : 'Back to sign in',
+                onPressed: app.busy ? null : app.changeEmail,
+                child: Icon(
+                  ios ? CupertinoIcons.back : Icons.chevron_left_rounded,
+                  size: 22,
+                  color: Ei.onNavy,
                 ),
               ),
-              const SizedBox(width: 8),
-              Text(
-                app.step == AppStep.company
-                    ? 'Your workspaces'
-                    : 'Hire to retire',
-                style: const TextStyle(fontSize: 13, color: Ei.onNavySoft),
+              const Spacer(),
+              EiPill(
+                'Step 2 of 2',
+                height: 36,
+                fontSize: ios ? 14 : 13,
+                background: ios
+                    ? const Color(0x21ffffff)
+                    : const Color(0x14ffffff),
+                foreground: ios ? Ei.onNavy : Ei.onNavySoft,
               ),
             ],
           ),
-          const SizedBox(height: 10),
-          Semantics(
-            header: true,
-            child: Text(
-              app.step == AppStep.company
-                  ? 'Choose the company you work for today.'
-                  : 'One system for every person, from first application to last day.',
-              style: headline,
+        ),
+        const SizedBox(height: 26),
+        Align(
+          alignment: AlignmentDirectional.centerStart,
+          child: Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: Ei.lime,
+              borderRadius: BorderRadius.circular(ios ? 18 : 16),
+            ),
+            child: Icon(
+              mfa
+                  ? (ios ? CupertinoIcons.lock : Icons.lock_outline_rounded)
+                  : (ios ? CupertinoIcons.mail : Icons.mail_outline_rounded),
+              color: Ei.navy,
+              size: 26,
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Semantics(
+          header: true,
+          child: Text(
+            mfa ? 'Two-step verification' : 'Check your inbox',
+            style: TextStyle(
+              color: Ei.onNavy,
+              fontSize: ios ? 30 : 28,
+              height: 1.2,
+              fontWeight: ios ? FontWeight.w700 : FontWeight.w600,
+              letterSpacing: -.5,
+            ),
+          ),
+        ),
+        const SizedBox(height: 6),
+        Text.rich(
+          mfa
+              ? const TextSpan(
+                  text: 'Enter the six-digit code from your authenticator app.',
+                )
+              : TextSpan(
+                  text: 'We sent a 6-digit code to ',
+                  children: [
+                    TextSpan(
+                      text: app.email,
+                      style: const TextStyle(
+                        color: Ei.onNavy,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const TextSpan(text: '.'),
+                  ],
+                ),
+          style: TextStyle(
+            fontSize: ios ? 16 : 15,
+            height: 22 / 15,
+            color: soft,
+          ),
+        ),
+        if (!mfa) ...[
+          const SizedBox(height: 18),
+          EiGlass(
+            ios: ios,
+            radius: ios ? 22 : 18,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Padding(
+                  padding: const EdgeInsets.only(top: 1),
+                  child: Icon(
+                    ios ? CupertinoIcons.info : Icons.info_outline_rounded,
+                    size: 18,
+                    color: soft,
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Text(
+                    "Can't find it? Check your spam folder, or ask your workspace admin to confirm your email is invited.",
+                    style: TextStyle(
+                      fontSize: ios ? 14 : 13,
+                      height: 19 / 13,
+                      color: ios ? const Color(0xe0ffffff) : soft,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -635,8 +659,8 @@ class _AttendanceScreenState extends State<AttendanceScreen>
     child: Text(
       value,
       style: TextStyle(
-        fontSize: ios ? 21 : 24,
-        height: 1.25,
+        fontSize: 21,
+        height: 26 / 21,
         fontWeight: ios ? FontWeight.w700 : FontWeight.w600,
         letterSpacing: -.4,
         color: EiPalette.of(context, ios: ios).text,
@@ -646,14 +670,12 @@ class _AttendanceScreenState extends State<AttendanceScreen>
 
   List<Widget> _login(BuildContext context) => [
     _title(context, 'Sign in to your workspace'),
-    const SizedBox(height: 8),
+    const SizedBox(height: 4),
     _description(
       context,
-      ios
-          ? "We'll send you a one-time code, no password needed."
-          : "Enter your work email. We'll send you a one-time code, no password needed.",
+      "We'll send you a one-time code, no password needed.",
     ),
-    SizedBox(height: ios ? 14 : 24),
+    const SizedBox(height: 14),
     AutofillGroup(
       child: _input(
         context,
@@ -675,16 +697,21 @@ class _AttendanceScreenState extends State<AttendanceScreen>
   List<Widget> _verify(BuildContext context) {
     final mfa = app.step == AppStep.authenticator;
     final palette = EiPalette.of(context, ios: ios);
+    final linkColor = ios && !palette.dark
+        ? const Color(0xff0b57d0)
+        : palette.text;
     return [
       Text(
-        'Enter the code',
+        mfa ? 'Authenticator code' : 'One-time code',
         style: TextStyle(
-          fontSize: 14,
-          fontWeight: FontWeight.w500,
-          color: palette.text,
+          fontSize: 13,
+          fontWeight: FontWeight.w600,
+          color: ios || palette.dark
+              ? _secondaryText(context)
+              : const Color(0xff334155),
         ),
       ),
-      const SizedBox(height: 10),
+      const SizedBox(height: 8),
       _CodeBoxes(
         controller: _code,
         focusNode: _codeFocus,
@@ -693,7 +720,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
         autofill: !mfa,
         onSubmitted: _verifyCode,
       ),
-      const SizedBox(height: 18),
+      const SizedBox(height: 16),
       ValueListenableBuilder(
         valueListenable: _code,
         builder: (context, value, _) => _primary(
@@ -701,49 +728,31 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           app.busy || value.text.length != 6 ? null : _verifyCode,
         ),
       ),
-      const SizedBox(height: 8),
-      Wrap(
-        alignment: WrapAlignment.spaceBetween,
-        crossAxisAlignment: WrapCrossAlignment.center,
+      const SizedBox(height: 6),
+      Row(
         children: [
-          if (!mfa) _link('Resend code', app.busy ? null : app.resendCode),
+          if (!mfa)
+            if (_resendLeft > 0)
+              Semantics(
+                liveRegion: true,
+                child: Text(
+                  'Resend in 0:${_resendLeft.toString().padLeft(2, '0')}',
+                  style: TextStyle(
+                    fontSize: 14,
+                    color: _secondaryText(context),
+                  ),
+                ),
+              )
+            else
+              _link('Resend code', app.busy ? null : _resend, linkColor),
+          const Spacer(),
           _link(
             mfa ? 'Start over' : 'Use a different email',
             app.busy ? null : app.changeEmail,
+            linkColor,
           ),
         ],
       ),
-      if (!mfa) ...[
-        const SizedBox(height: 16),
-        Container(
-          padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            color: palette.chip,
-            borderRadius: BorderRadius.circular(16),
-          ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Icon(
-                ios ? CupertinoIcons.info : Icons.info_outline_rounded,
-                size: 18,
-                color: palette.muted,
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  "Can't find it? Check your spam folder, or ask your workspace admin to confirm your email is invited.",
-                  style: TextStyle(
-                    fontSize: 13,
-                    height: 1.4,
-                    color: palette.muted,
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
     ];
   }
 
@@ -887,9 +896,11 @@ class _AttendanceScreenState extends State<AttendanceScreen>
     final labelText = Text(
       label,
       style: TextStyle(
-        fontSize: ios ? 13 : 14,
-        fontWeight: ios ? FontWeight.w600 : FontWeight.w500,
-        color: ios ? palette.muted : palette.text,
+        fontSize: 13,
+        fontWeight: FontWeight.w600,
+        color: ios || palette.dark
+            ? _secondaryText(context)
+            : const Color(0xff334155),
       ),
     );
     final mailIcon = Icon(
@@ -935,7 +946,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         labelText,
-        const SizedBox(height: 8),
+        const SizedBox(height: 6),
         TextField(
           controller: controller,
           enabled: !app.busy,
@@ -945,7 +956,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
             filled: true,
             fillColor: palette.dark ? Ei.darkChip : Ei.field,
             prefixIcon: mailIcon,
-            contentPadding: const EdgeInsets.symmetric(vertical: 17),
+            contentPadding: const EdgeInsets.symmetric(vertical: 15),
             border: border,
             enabledBorder: border,
             focusedBorder: border.copyWith(
@@ -964,12 +975,18 @@ class _AttendanceScreenState extends State<AttendanceScreen>
     );
   }
 
+  /// Secondary text on the sign-in card; darker on iOS glass to stay legible.
+  Color _secondaryText(BuildContext context) {
+    final palette = EiPalette.of(context, ios: ios);
+    return ios && !palette.dark ? const Color(0xff3c3c43) : palette.muted;
+  }
+
   Widget _description(BuildContext context, String value) => Text(
     value,
     style: TextStyle(
-      color: EiPalette.of(context, ios: ios).muted,
-      fontSize: ios ? 14 : 15,
-      height: 1.4,
+      color: _secondaryText(context),
+      fontSize: 14,
+      height: 19 / 14,
     ),
   );
 
@@ -993,7 +1010,8 @@ class _AttendanceScreenState extends State<AttendanceScreen>
         ios: ios,
         label: label,
         onPressed: action,
-        height: 54,
+        height: 52,
+        radius: ios ? null : 14,
         trailingIcon: arrow
             ? (ios ? CupertinoIcons.arrow_right : Icons.arrow_forward_rounded)
             : null,
@@ -1007,7 +1025,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
     child: EmployeeActionButton(label: label, ios: ios, onPressed: action),
   );
 
-  Widget _link(String label, VoidCallback? action) {
+  Widget _link(String label, VoidCallback? action, [Color? color]) {
     final palette = EiPalette.of(context, ios: ios);
     return EiTap(
       ios: ios,
@@ -1019,7 +1037,7 @@ class _AttendanceScreenState extends State<AttendanceScreen>
           style: TextStyle(
             fontSize: 14,
             fontWeight: FontWeight.w600,
-            color: action == null ? palette.muted : palette.text,
+            color: action == null ? palette.muted : (color ?? palette.text),
           ),
         ),
       ),
@@ -1133,28 +1151,303 @@ class _CodeBoxes extends StatelessWidget {
     );
   }
 
-  Widget _box(EiPalette palette, String digit, bool active) => Container(
-    height: 60,
-    alignment: Alignment.center,
-    decoration: BoxDecoration(
-      color: digit.isNotEmpty || active
-          ? palette.surface
-          : (palette.dark ? Ei.darkChip : Ei.field),
-      borderRadius: BorderRadius.circular(14),
-      border: Border.all(
-        color: digit.isNotEmpty || active
-            ? palette.primary
-            : (palette.dark ? palette.line : Ei.fieldLine),
-        width: digit.isNotEmpty || active ? 1.5 : 1,
+  Widget _box(EiPalette palette, String digit, bool active) {
+    if (ios) {
+      final strong = digit.isNotEmpty || active;
+      return Container(
+        height: 60,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: palette.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: strong ? palette.primary : const Color(0x263c3c43),
+            width: strong ? 2 : 1,
+          ),
+          boxShadow: active
+              ? const [BoxShadow(color: Color(0x99c5f25c), spreadRadius: 4)]
+              : null,
+        ),
+        child: Text(
+          digit,
+          style: TextStyle(
+            fontSize: 24,
+            fontWeight: FontWeight.w600,
+            color: palette.text,
+          ),
+        ),
+      );
+    }
+    return _materialBox(palette, digit, active);
+  }
+
+  Widget _materialBox(EiPalette palette, String digit, bool active) =>
+      Container(
+        height: 60,
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          boxShadow: active
+              ? const [BoxShadow(color: Color(0x8cc5f25c), spreadRadius: 4)]
+              : null,
+          color: digit.isNotEmpty || active
+              ? palette.surface
+              : (palette.dark ? Ei.darkChip : Ei.field),
+          borderRadius: BorderRadius.circular(14),
+          border: Border.all(
+            color: digit.isNotEmpty || active
+                ? palette.primary
+                : (palette.dark ? palette.line : Ei.fieldLine),
+            width: digit.isNotEmpty || active ? 1.5 : 1,
+          ),
+        ),
+        child: Text(
+          digit,
+          style: TextStyle(
+            fontSize: 22,
+            fontWeight: FontWeight.w600,
+            color: palette.text,
+          ),
+        ),
+      );
+}
+
+/// Floating preview cards on the sign-in screen: an illustration of what
+/// Einstellen.AI does, not live data.
+class _SignInPreview extends StatelessWidget {
+  const _SignInPreview({required this.ios});
+
+  final bool ios;
+
+  @override
+  Widget build(BuildContext context) => ExcludeSemantics(
+    child: SizedBox(
+      height: 206,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            left: 0,
+            top: 0,
+            width: 232,
+            child: _card(dark: true, child: _pipeline()),
+          ),
+          Positioned(
+            right: 0,
+            top: ios ? 60 : 64,
+            width: ios ? 200 : 204,
+            child: _card(dark: false, child: _candidate()),
+          ),
+          Positioned(
+            left: 14,
+            top: 140,
+            width: ios ? 190 : 196,
+            child: _card(dark: true, child: _offer()),
+          ),
+        ],
       ),
     ),
-    child: Text(
-      digit,
-      style: TextStyle(
-        fontSize: 22,
-        fontWeight: FontWeight.w600,
-        color: palette.text,
+  );
+
+  /// On iOS the cards are glass (dark or light); on Android they are white.
+  bool _light(bool dark) => !ios || !dark;
+
+  Color _ink(bool dark) => _light(dark) ? Ei.ink : Colors.white;
+
+  Color _soft(bool dark) => !ios
+      ? Ei.muted
+      : dark
+      ? const Color(0xbfffffff)
+      : const Color(0xff3c3c43);
+
+  Widget _card({required bool dark, required Widget child}) {
+    final radius = BorderRadius.circular(ios ? 22 : 20);
+    final padded = DefaultTextStyle.merge(
+      style: TextStyle(color: _ink(dark)),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+        child: child,
       ),
-    ),
+    );
+    if (!ios) {
+      return DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: radius,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x52000000),
+              blurRadius: 34,
+              offset: Offset(0, 14),
+            ),
+          ],
+        ),
+        child: padded,
+      );
+    }
+    return ClipRRect(
+      borderRadius: radius,
+      child: BackdropFilter(
+        filter: ImageFilter.blur(sigmaX: 22, sigmaY: 22),
+        child: DecoratedBox(
+          decoration: BoxDecoration(
+            color: dark ? const Color(0x21ffffff) : const Color(0x94ffffff),
+            borderRadius: radius,
+            border: Border.all(
+              color: dark ? const Color(0x3dffffff) : const Color(0xccffffff),
+            ),
+          ),
+          child: padded,
+        ),
+      ),
+    );
+  }
+
+  Widget _pipeline() {
+    const stages = [
+      ('Applied', 1.0),
+      ('Screening', .68),
+      ('Interview', .42),
+      ('Offer', .18),
+    ];
+    final track = ios ? const Color(0x2effffff) : const Color(0xffe5e8ef);
+    final fill = ios ? Colors.white : Ei.navy;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Pipeline · Backend Engineer',
+          style: TextStyle(fontSize: 11, color: _soft(true)),
+        ),
+        const SizedBox(height: 10),
+        for (final (name, value) in stages)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 7),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 58,
+                  child: Text(name, style: const TextStyle(fontSize: 11)),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Container(
+                    height: 5,
+                    alignment: AlignmentDirectional.centerStart,
+                    decoration: BoxDecoration(
+                      color: track,
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                    child: FractionallySizedBox(
+                      widthFactor: value,
+                      child: Container(
+                        decoration: BoxDecoration(
+                          color: fill,
+                          borderRadius: BorderRadius.circular(3),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _candidate() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Row(
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            alignment: Alignment.center,
+            decoration: BoxDecoration(
+              shape: BoxShape.circle,
+              color: ios ? const Color(0xffff375f) : Ei.pinkTint.$1,
+            ),
+            child: Text(
+              'MI',
+              style: TextStyle(
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                color: ios ? Colors.white : Ei.pinkTint.$2,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Meera Iyer',
+                  style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  'AI interview report ready',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(fontSize: 10, color: _soft(false)),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+      const SizedBox(height: 8),
+      Row(
+        children: [
+          Text.rich(
+            TextSpan(
+              text: '8.6',
+              style: const TextStyle(fontSize: 20, fontWeight: FontWeight.w700),
+              children: [
+                TextSpan(
+                  text: ' /10',
+                  style: TextStyle(
+                    fontSize: 11,
+                    fontWeight: FontWeight.w400,
+                    color: _soft(false),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          const Spacer(),
+          Flexible(
+            flex: 6,
+            child: EiPill(
+              'Recommended',
+              height: 20,
+              fontSize: 10,
+              background: ios
+                  ? const Color(0x3330d158)
+                  : const Color(0xffe6f6ea),
+              foreground: ios
+                  ? const Color(0xff1f7a35)
+                  : const Color(0xff166534),
+            ),
+          ),
+        ],
+      ),
+    ],
+  );
+
+  Widget _offer() => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Text(
+        'Offer · approval',
+        style: TextStyle(fontSize: 10, color: _soft(true)),
+      ),
+      const Text(
+        '₹24,00,000 · joins 1 Dec',
+        style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+      ),
+    ],
   );
 }

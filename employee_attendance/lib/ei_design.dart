@@ -183,7 +183,7 @@ class EiHeader extends StatelessWidget {
                 borderRadius: radius,
                 child: ios
                     ? const EiWallGlow()
-                    : const CustomPaint(painter: _GridPainter()),
+                    : const CustomPaint(painter: EiGridPainter()),
               ),
             ),
             Padding(
@@ -203,8 +203,9 @@ class EiHeader extends StatelessWidget {
   }
 }
 
-class _GridPainter extends CustomPainter {
-  const _GridPainter();
+/// The faint 24 px grid on Android's navy backgrounds.
+class EiGridPainter extends CustomPainter {
+  const EiGridPainter();
 
   @override
   void paint(Canvas canvas, Size size) {
@@ -220,7 +221,7 @@ class _GridPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(_GridPainter oldDelegate) => false;
+  bool shouldRepaint(EiGridPainter oldDelegate) => false;
 }
 
 /// Extra glows painted over the iOS wall gradient.
@@ -617,6 +618,7 @@ class EiButton extends StatelessWidget {
     this.height = 52,
     this.fontSize,
     this.expand = true,
+    this.radius,
   });
 
   final bool ios;
@@ -633,6 +635,9 @@ class EiButton extends StatelessWidget {
   /// Fills the available width; turn off inside a [Row].
   final bool expand;
 
+  /// Corner radius; a pill when null.
+  final double? radius;
+
   @override
   Widget build(BuildContext context) {
     final palette = EiPalette.of(context, ios: ios);
@@ -642,7 +647,7 @@ class EiButton extends StatelessWidget {
     return EiTap(
       ios: ios,
       onTap: onPressed,
-      radius: height / 2,
+      radius: radius ?? height / 2,
       child: Opacity(
         opacity: enabled ? 1 : .5,
         child: Container(
@@ -651,7 +656,7 @@ class EiButton extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
           decoration: BoxDecoration(
             color: fill,
-            borderRadius: BorderRadius.circular(height / 2),
+            borderRadius: BorderRadius.circular(radius ?? height / 2),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
