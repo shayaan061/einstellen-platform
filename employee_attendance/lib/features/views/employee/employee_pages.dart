@@ -4,14 +4,18 @@ import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-import 'attendance_calendar.dart';
-import 'ei_design.dart';
-import 'employee_action_button.dart';
-import 'platform_api.dart';
+import 'package:employee_attendance/core/network/json.dart';
+import 'package:employee_attendance/core/network/platform_api.dart';
+import 'package:employee_attendance/core/widgets/ei_design.dart';
+import 'package:employee_attendance/core/widgets/employee_action_button.dart';
+import 'package:employee_attendance/features/views/attendance/attendance_calendar.dart';
+import 'package:employee_attendance/models/attendance.dart';
+import 'package:employee_attendance/models/platform_session.dart';
+import 'package:employee_attendance/theme/ei_theme.dart';
 
-part 'employee_content.dart';
-part 'employee_forms.dart';
-part 'employee_leave.dart';
+part 'widgets/employee_content.dart';
+part 'widgets/employee_forms.dart';
+part 'time_off/employee_leave.dart';
 
 enum EmployeePage {
   home(

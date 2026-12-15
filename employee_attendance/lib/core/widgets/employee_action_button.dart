@@ -1,7 +1,7 @@
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 
-import 'ei_design.dart';
+import 'package:employee_attendance/theme/ei_theme.dart';
 
 enum EmployeeActionStyle { primary, secondary, destructive }
 

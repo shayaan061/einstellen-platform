@@ -1,11 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:employee_attendance/attendance_controller.dart';
-import 'package:employee_attendance/ei_design.dart';
-import 'package:employee_attendance/employee_action_button.dart';
-import 'package:employee_attendance/main.dart';
-import 'package:employee_attendance/platform_api.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_secure_storage/flutter_secure_storage.dart';
@@ -13,19 +8,16 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/testing.dart';
 
-class MemorySession implements SessionStore {
-  MemorySession({bool signedIn = false}) {
-    if (signedIn) data = '{"sessionid":"test","csrftoken":"csrf"}';
-  }
+import 'package:employee_attendance/app/attendance_app.dart';
+import 'package:employee_attendance/app/attendance_controller.dart';
+import 'package:employee_attendance/core/network/json.dart';
+import 'package:employee_attendance/core/network/platform_api.dart';
+import 'package:employee_attendance/core/services/work_location_service.dart';
+import 'package:employee_attendance/core/widgets/ei_design.dart';
+import 'package:employee_attendance/core/widgets/employee_action_button.dart';
+import 'package:employee_attendance/models/attendance.dart';
 
-  String? data;
-
-  @override
-  Future<String?> read() async => data;
-
-  @override
-  Future<void> write(String? value) async => data = value;
-}
+import 'support/memory_session.dart';
 
 const session = {
   'account': {

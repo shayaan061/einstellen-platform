@@ -1,9 +1,12 @@
-import 'package:employee_attendance/attendance_controller.dart';
-import 'package:employee_attendance/platform_api.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:http/http.dart' as http;
 
-import 'attendance_test.dart' show MemorySession;
+import 'package:employee_attendance/app/attendance_controller.dart';
+import 'package:employee_attendance/core/network/json.dart';
+import 'package:employee_attendance/core/network/platform_api.dart';
+import 'package:employee_attendance/models/attendance.dart';
+
+import 'support/memory_session.dart';
 
 void main() {
   const run = bool.fromEnvironment('TEST_LOCAL_PLATFORM');

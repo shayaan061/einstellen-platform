@@ -2,6 +2,19 @@
 
 A Flutter client for the existing Einstellen Platform identity and HRMS APIs. It uses Cupertino controls on iOS and Material 3 on Android. Platform verifies employee access, selects the company, and records punch times. The app uses Platform’s session and CSRF cookies and stores the session in device secure storage. It displays the signed-in name and email returned by Platform. The attendance calendar uses the selected company’s existing monthly attendance API and shows each date’s status and recorded times.
 
+## Source layout
+
+| Folder | Responsibility |
+| --- | --- |
+| `lib/main.dart` and `lib/app/` | Flutter entry point, app composition, and the controller that coordinates sign-in and attendance |
+| `lib/features/views/` | Sign-in, employee workspace, attendance, and employee tools. Screen-specific widgets live with their feature. |
+| `lib/core/network/` | Platform HTTP client, cookies, CSRF, and API errors |
+| `lib/core/services/` | Secure session storage and device location |
+| `lib/core/widgets/` | Reusable Einstellen buttons, cards, headers, and navigation |
+| `lib/models/` | Platform account, company, session, and attendance models |
+| `lib/theme/` | Design tokens and Cupertino and Material theme configuration |
+| `test/support/` | Fixtures shared by the app and local Platform tests |
+
 ## Employee workspace
 
 The selected company’s Platform permissions and enabled features determine which employee pages appear. The app includes Home, Profile and documents, Assets, Attendance and corrections, Time off, My requests, My learning, Exit, Directory, Org chart, Approvals, My salary, Payslips, Tax, Form 16, My expenses, My advances, and Security.

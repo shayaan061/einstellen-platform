@@ -1,4 +1,4 @@
-part of 'employee_pages.dart';
+part of '../employee_pages.dart';
 
 extension _LeaveOverview on _EmployeeScreenState {
   List<Widget> _leaveContent(Json data) {
