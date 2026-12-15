@@ -2,7 +2,9 @@ import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import 'platform_api.dart';
+import 'package:employee_attendance/core/network/json.dart';
+import 'package:employee_attendance/core/network/platform_api.dart';
+import 'package:employee_attendance/models/attendance.dart';
 
 class AttendanceCorrectionScreen extends StatefulWidget {
   const AttendanceCorrectionScreen({

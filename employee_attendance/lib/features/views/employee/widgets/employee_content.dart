@@ -1,4 +1,4 @@
-part of 'employee_pages.dart';
+part of '../employee_pages.dart';
 
 Json _map(Object? value) => value is Json ? value : const {};
 Iterable<Json> _rows(Object? value) =>
